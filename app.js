@@ -9,6 +9,8 @@ let peer;
 let localStream;
 let currentCall;
 let mediaRecorder;
+let reconnectInterval;
+let lastRemoteId; // Store for auto-reconnect
 let recordedChunks = [];
 let isCameraUnit = false;
 let currentFacingMode = 'user'; // 'user' (front) or 'environment' (rear)
@@ -103,13 +105,45 @@ const initPeer = (id = null) => {
 const handleCall = (call) => {
     currentCall = call;
     els.roomStatus.textContent = "Connected";
+    els.roomStatus.style.background = "rgba(34, 197, 94, 0.6)"; // Green
+    
+    if (reconnectInterval) {
+        clearInterval(reconnectInterval);
+        reconnectInterval = null;
+    }
+
     call.on('stream', (remoteStream) => {
         els.remoteVideo.srcObject = remoteStream;
     });
+
     call.on('close', () => {
-        els.roomStatus.textContent = "Disconnected";
-        els.remoteVideo.srcObject = null;
+        handleDisconnect();
     });
+
+    call.on('error', (err) => {
+        console.error("Call error:", err);
+        handleDisconnect();
+    });
+};
+
+const handleDisconnect = () => {
+    els.roomStatus.textContent = "Reconnecting...";
+    els.roomStatus.style.background = "rgba(244, 63, 94, 0.6)"; // Red
+    els.remoteVideo.srcObject = null;
+    
+    // Only viewers should attempt to auto-reconnect
+    if (!isCameraUnit && lastRemoteId && !reconnectInterval) {
+        reconnectInterval = setInterval(async () => {
+            console.log("Attempting to auto-reconnect...");
+            try {
+                const stream = await startStream();
+                const call = peer.call(lastRemoteId, stream);
+                handleCall(call);
+            } catch (err) {
+                console.log("Reconnect attempt failed, retrying...");
+            }
+        }, 5000); // Try every 5 seconds
+    }
 };
 
 // --- Motion Detection ---
@@ -344,6 +378,7 @@ els.connectBtn.onclick = async () => {
     const remoteId = els.remoteIdInput.value.trim();
     if (!remoteId) return alert("Enter Camera ID");
     
+    lastRemoteId = remoteId; // Save for reconnection
     els.roomStatus.textContent = "Connecting...";
     const stream = await startStream();
     const call = peer.call(remoteId, stream);
