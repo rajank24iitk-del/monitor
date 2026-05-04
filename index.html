@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Monitor - Smart Baby Care</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <div class="status-dot"></div>
+                <h1>MONITOR</h1>
+            </div>
+            <div class="connection-id" id="myIdDisplay">Connecting...</div>
+        </header>
+
+        <!-- Main Viewport -->
+        <main>
+            <div class="video-container">
+                <video id="remoteVideo" autoplay playsinline></video>
+                <video id="localVideo" autoplay playsinline muted class="mini-preview"></video>
+                
+                <div class="overlay-info">
+                    <span id="roomStatus">Waiting for connection...</span>
+                    <span id="recordingIndicator" class="hidden">● REC</span>
+                </div>
+
+                <div class="controls-overlay">
+                    <button id="toggleCamera" class="icon-btn" title="Switch Camera">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/><path d="M21 7c0 1.66-4 3-9 3s-9-1.34-9-3 4-3 9-3 9 1.34 9 3Z"/></svg>
+                    </button>
+                    <button id="toggleMic" class="icon-btn" title="Mute/Unmute">
+                        <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    </button>
+                    <button id="captureBtn" class="icon-btn" onclick="takeScreenshot('Manual')" title="Capture Screenshot">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div class="dashboard">
+                <div class="role-selector" id="roleSelector">
+                    <button id="setAsCamera" class="primary-btn">Setup as Child Unit (Camera)</button>
+                    <button id="setAsViewer" class="secondary-btn">Setup as Parent Unit (Viewer)</button>
+                </div>
+
+                <div id="cameraControls" class="panel hidden">
+                    <h3>Child Unit Active</h3>
+                    <div class="input-group">
+                        <label>Recording Status</label>
+                        <div class="switch-container">
+                            <span>Auto-Recording</span>
+                            <input type="checkbox" id="autoRecordToggle" checked>
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <p>Share this ID to view feed:</p>
+                        <code id="shareId">...</code>
+                        <button id="copyId" class="text-btn">Copy</button>
+                    </div>
+                </div>
+
+                <div id="viewerControls" class="panel hidden">
+                    <h3>Parent Unit</h3>
+                    <div class="input-group">
+                        <input type="text" id="remoteIdInput" placeholder="Enter Camera ID">
+                        <button id="connectBtn" class="primary-btn">Connect Live</button>
+                    </div>
+                </div>
+
+                <!-- Screenshots Section -->
+                <div class="screenshots-panel">
+                    <div class="panel-header">
+                        <h3>Motion Screenshots</h3>
+                    </div>
+                    <div id="screenshotsList" class="grid-list">
+                        <p class="empty-msg">No screenshots yet.</p>
+                    </div>
+                </div>
+
+                <!-- Recordings Section -->
+                <div class="recordings-panel">
+                    <div class="panel-header">
+                        <h3>Local Recordings</h3>
+                        <span id="storageInfo">0 videos</span>
+                    </div>
+                    <div id="recordingsList" class="scroll-list">
+                        <!-- Items will be injected here -->
+                        <p class="empty-msg">No recordings found.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer>
+            <p>© 2026 Monitor App - Safe & Secure</p>
+        </footer>
+    </div>
+
+    <!-- Video Playback Modal -->
+    <div id="videoModal" class="modal hidden">
+        <div class="modal-content">
+            <header>
+                <h3 id="modalTitle">Playback</h3>
+                <button id="closeModal" class="close-btn">&times;</button>
+            </header>
+            <video id="playbackVideo" controls></video>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

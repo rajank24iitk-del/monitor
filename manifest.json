@@ -1,0 +1,17 @@
+{
+  "name": "Monitor - Smart Baby Care",
+  "short_name": "Monitor",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "Smart baby monitoring with live feed, two-way audio, and local recordings.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3233/3233497.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
